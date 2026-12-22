@@ -53,7 +53,7 @@ body{margin:0;background:#fff}
 </div>
 
 <h2>Avaliação por secretaria (médias de 1 a 5)</h2>
-<div class="card"><div class="legend">Frequência de contato, clareza de papéis, receptividade e impacto nos resultados. O n é o número de respostas válidas para a secretaria. Presença física: quantos responderam Sim e Não.</div><table id="tab-sec"></table></div>
+<div class="card"><div class="legend">Frequência de contato, clareza de papéis, receptividade e impacto nos resultados. A média geral é a média simples dos quatro critérios, e as secretarias estão ordenadas por ela, da maior para a menor. O Território fica fora do ranking por não ser uma secretaria e reunir unidades diferentes. O n é o número de respostas válidas para a secretaria. Presença física: quantos responderam Sim e Não.</div><table id="tab-sec"></table></div>
 
 <h2>Eixos do PDES: como os servidores veem cada eixo</h2>
 <div class="card"><div class="legend"><span style="color:#2e8b57">■ Melhor</span> &nbsp; <span style="color:#9aa3af">■ Neutro</span> &nbsp; <span style="color:#c8533a">■ Pior</span> &nbsp; (contagens melhor / neutro / pior)</div><div id="eixos"></div></div>
@@ -160,12 +160,20 @@ function render(){
 
   // Secretarias
   const tab=$('tab-sec');tab.innerHTML='';
-  th(tab,['Secretaria','n','Frequência','Clareza','Receptividade','Impacto','Presença: Sim','Presença: Não']);
-  SECS.concat(['Territorio']).forEach(s=>{
-    const t=el('tr');const k2=vals(rows,'Freq_'+s).length;
+  th(tab,['#','Secretaria','n','Média geral','Frequência','Clareza','Receptividade','Impacto','Presença: Sim','Presença: Não']);
+  const DIMS=['Freq_','Clareza_','Recept_','Impacto_'];
+  const sec=SECS.concat(['Territorio']).map(s=>{
+    const m=DIMS.map(p=>mean(rows,p+s));const ok=m.filter(x=>x!==null);
+    return {s,m,geral:ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null,n:vals(rows,'Freq_'+s).length};
+  }).sort((a,b)=>(a.s==='Territorio')-(b.s==='Territorio')||(b.geral??-1)-(a.geral??-1)||a.s.localeCompare(b.s));
+  let pos=0;
+  sec.forEach(({s,m,geral,n:k2})=>{
+    const t=el('tr');
+    t.appendChild(el('td','',(geral===null||s==='Territorio')?'—':String(++pos)+'º'));
     t.appendChild(el('td','',s==='Territorio'?'Território (unidade indicada)':s));
     t.appendChild(el('td','',String(k2)));
-    ['Freq_','Clareza_','Recept_','Impacto_'].forEach(p=>t.appendChild(el('td','',fmt(mean(rows,p+s)))));
+    const g=el('td','',fmt(geral));g.style.fontWeight='600';t.appendChild(g);
+    m.forEach(x=>t.appendChild(el('td','',fmt(x))));
     t.appendChild(el('td','',s==='Territorio'?'—':String(rows.filter(r=>r['Presenca_'+s]==='Sim').length)));
     t.appendChild(el('td','',s==='Territorio'?'—':String(rows.filter(r=>r['Presenca_'+s]==='Não').length)));
     tab.appendChild(t);
