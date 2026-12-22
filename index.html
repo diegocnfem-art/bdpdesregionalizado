@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel SER Rondônia – questionário v5.14</title>
+<style>
+body{margin:0;background:#fff}
+.pn{font-family:system-ui,sans-serif;color:#1d2330;padding:16px;max-width:1100px;margin:0 auto}
+.pn h1{font-size:22px;margin:0 0 4px}
+.pn .sub{color:#5b6472;font-size:13px;margin-bottom:14px}
+.pn .ctrl{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.pn select{font-size:14px;padding:6px 8px;border:1px solid #c5ccd6;border-radius:6px;min-width:min(280px,100%)}
+.pn .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.pn .kpi{border:1px solid #dde2ea;border-radius:8px;padding:12px}
+.pn .kpi b{display:block;font-size:24px}
+.pn .kpi span{font-size:12px;color:#5b6472}
+.pn h2{font-size:16px;margin:22px 0 8px}
+.pn .card{border:1px solid #dde2ea;border-radius:8px;padding:12px 14px;margin-bottom:12px;overflow-x:auto}
+.pn .row{display:grid;grid-template-columns:minmax(110px,190px) 1fr 80px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.pn .track{background:#eef1f5;border-radius:4px;height:14px;overflow:hidden;display:flex}
+.pn .bar{background:#2f6fb0;height:100%}
+.pn .seg-m{background:#2e8b57;height:100%}.pn .seg-n{background:#b9c1cc;height:100%}.pn .seg-p{background:#c8533a;height:100%}
+.pn table{width:100%;border-collapse:collapse;font-size:13px}
+.pn th,.pn td{text-align:left;padding:6px 8px;border-bottom:1px solid #eceff3}
+.pn th{color:#5b6472;font-weight:600;font-size:12px}
+.pn tr.clk{cursor:pointer}.pn tr.clk:hover{background:#f4f7fb}
+.pn tr.sel{background:#eaf2fb}
+.pn .legend{font-size:12px;color:#5b6472;margin:6px 0}
+.pn .note{font-size:12px;color:#5b6472;line-height:1.5}
+.pn .warn{color:#8a5a00;background:#fff6e0;border-radius:6px;padding:8px 10px;font-size:12px}
+.pn .err{color:#8a1f11;background:#fdecea;border-radius:6px;padding:8px 10px;font-size:13px}
+.pn .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.pn .grid2 h2{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="pn">
+<h1>Percepção dos servidores sobre as SERs</h1>
+<div class="sub" id="sub">Questionário SER v5.14 · carregando…</div>
+<div class="ctrl"><label for="reg-sel">Regional:</label><select id="reg-sel"></select><span class="note">Escolha uma regional para ver o panorama dela, ou «Todas» para o conjunto.</span></div>
+<div class="kpis" id="kpis"></div>
+<div class="warn" id="aviso"></div>
+
+<h2>Comparação entre regionais</h2>
+<div class="legend">Clique em uma linha para abrir o panorama daquela regional. «Apontada como pior» conta quantos respondentes, de todas as regionais, citaram aquela regional na pergunta 5.5.</div>
+<div class="card"><table id="tab-reg"></table></div>
+
+<h2 id="h-pan">Panorama</h2>
+<div class="grid2">
+<div><h2>Posição da própria regional</h2><div class="card" id="posicao"></div></div>
+<div><h2>Regional apontada como mais vulnerável (pergunta 5.5)</h2><div class="card" id="piores"></div></div>
+</div>
+
+<h2>Avaliação por secretaria (médias de 1 a 5)</h2>
+<div class="card"><div class="legend">Frequência de contato, clareza de papéis, receptividade e impacto nos resultados. O n é o número de respostas válidas para a secretaria. Presença física: quantos responderam Sim e Não.</div><table id="tab-sec"></table></div>
+
+<h2>Eixos do PDES: como os servidores veem cada eixo</h2>
+<div class="card"><div class="legend"><span style="color:#2e8b57">■ Melhor</span> &nbsp; <span style="color:#9aa3af">■ Neutro</span> &nbsp; <span style="color:#c8533a">■ Pior</span> &nbsp; (contagens melhor / neutro / pior)</div><div id="eixos"></div></div>
+
+<div class="grid2">
+<div><h2>Canais de demanda: frequência média (1 = nunca, 5 = muito frequente)</h2><div class="card" id="canais"></div></div>
+<div><h2>Canais de demanda utilizados</h2><div class="card" id="canais-uso"></div></div>
+</div>
+
+<div class="grid2">
+<div><h2>Canais de comunicação com as secretarias</h2><div class="card" id="comunicacao"></div></div>
+<div><h2>Principal fator de desigualdade (pergunta 5.3)</h2><div class="card" id="fator"></div></div>
+</div>
+
+<div class="grid2">
+<div><h2>Percepção sobre o PDES (médias de 1 a 5)</h2><div class="card" id="pdes"></div></div>
+<div><h2>Descentralização (1 a 5)</h2><div class="card" id="descent"></div></div>
+</div>
+
+<div class="note" id="fonte"></div>
+</div>
+
+<script>
+(function(){
+const SECS=['SEAS','SEJUCEL','SEDUC','SESAU','SEDAM','SEPAT','SEDEC','SEAGRI','SEPOG','SEFIN','SETIC','SESDEC','SEJUS'];
+const EIXOS=[['Eixo1_Inclusao_Social','Inclusão social'],['Eixo2_Educacao','Educação'],['Eixo3_Saude','Saúde'],['Eixo4_Gestao_Ambiental','Gestão ambiental'],['Eixo5_Desenvolvimento_Economico','Desenv. econômico'],['Eixo6_Governanca','Governança'],['Eixo7_Justica_Seguranca','Justiça e segurança'],['Eixo8_Territorio_Demografia','Território e demografia']];
+const CANAIS=[['Freq_Canal_Prefeitos','Prefeitos'],['Freq_Canal_Conselhos','Conselhos'],['Freq_Canal_Audiencias','Audiências'],['Freq_Canal_Oficio','Ofício / SEI'],['Freq_Canal_Liderancas','Lideranças'],['Freq_Canal_Indicadores','Indicadores'],['Freq_Canal_Outro','Outro canal']];
+const PDESQ=[['PDES_Importancia','Importância do PDES'],['PDES_Monitoramento','Monitoramento do PDES'],['PDES_Aderencia','Aderência das ações ao PDES'],['PDES_Relatorios','Relatórios do PDES']];
+const ROM={I:1,V:5,X:10,L:50};const romano=s=>{const t=String(s).split(/\s/)[0];let n=0;for(let i=0;i<t.length;i++){const a=ROM[t[i]]||0,b=ROM[t[i+1]]||0;n+=a<b?-a:a;}return n;};
+const ordReg=(a,b)=>romano(a)-romano(b)||a.localeCompare(b,'pt-BR');
+const NS='Não sei / Sem opinião';
+const POS=['Entre as melhores','Na média','Entre as piores',NS];
+
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+const $=id=>document.getElementById(id);
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return isNaN(n)?null:n;};
+const vals=(rows,col)=>rows.map(r=>num(r[col])).filter(x=>x!==null);
+const mean=(rows,col)=>{const b=vals(rows,col);return b.length?b.reduce((s,x)=>s+x,0)/b.length:null;};
+const cnt=(rows,col)=>{const m={};rows.forEach(r=>{const v=r[col];if(v!==null&&v!==undefined&&v!=='')m[v]=(m[v]||0)+1;});return m;};
+const cntMulti=(rows,col)=>{const m={};let n=0;rows.forEach(r=>{const v=r[col];if(!v)return;n++;String(v).split(';').map(s=>s.trim()).filter(Boolean).forEach(s=>{m[s]=(m[s]||0)+1;});});return [m,n];};
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+const fmt=x=>x===null?'—':x.toFixed(2).replace('.',',');
+const plural=(n,s,p)=>n+' '+(n===1?s:p);
+
+function bar(label,value,max,text,tip){
+  const row=el('div','row');row.appendChild(el('div','',label));
+  const t=el('div','track');const b=el('div','bar');b.style.width=(max?Math.max(0,value)/max*100:0)+'%';t.appendChild(b);
+  row.title=tip||(label+': '+text);row.appendChild(t);row.appendChild(el('div','',text));return row;
+}
+function bars(box,entries,total){
+  const max=Math.max(1,...entries.map(e=>e[1]));
+  entries.forEach(([l,c])=>box.appendChild(bar(l,c,max,c+' ('+pct(c,total)+')',l+': '+c+' de '+total+' ('+pct(c,total)+')')));
+  if(!entries.length)box.appendChild(el('div','note','Sem respostas nesta seleção.'));
+}
+function th(tr,list){const h=el('tr');list.forEach(x=>h.appendChild(el('th','',x)));tr.appendChild(h);}
+
+let ALL=[],META={};
+const sel=$('reg-sel');
+
+function render(){
+  const S=sel.value;
+  const rows=S?ALL.filter(r=>r.Regional===S):ALL;
+  const n=rows.length;
+  $('h-pan').textContent='Panorama: '+(S||'todas as regionais')+' ('+plural(n,'envio','envios')+')';
+
+  // Comparação entre regionais (sempre sobre o total)
+  const tr=$('tab-reg');tr.innerHTML='';
+  th(tr,['Regional','Envios','Entre as melhores','Na média','Entre as piores','Posição: não sei','Apontada como pior','Pior: não sei','Importância do PDES']);
+  const regs=[...new Set(ALL.map(r=>r.Regional).filter(Boolean))].sort(ordReg);
+  regs.forEach(R=>{
+    const g=ALL.filter(r=>r.Regional===R),k=g.length;
+    const row=el('tr','clk'+(R===S?' sel':''));
+    [R,String(k),
+     pct(g.filter(r=>r.Posicao_Regional==='Entre as melhores').length,k),
+     pct(g.filter(r=>r.Posicao_Regional==='Na média').length,k),
+     pct(g.filter(r=>r.Posicao_Regional==='Entre as piores').length,k),
+     pct(g.filter(r=>r.Posicao_Regional===NS).length,k),
+     String(ALL.filter(r=>r.Pior_Regional===R).length),
+     pct(g.filter(r=>r.Pior_Regional===NS).length,k),
+     fmt(mean(g,'PDES_Importancia'))
+    ].forEach(x=>row.appendChild(el('td','',x)));
+    row.onclick=()=>{sel.value=(sel.value===R?'':R);render();};
+    tr.appendChild(row);
+  });
+
+  // KPIs
+  const k=$('kpis');k.innerHTML='';
+  const nReg=new Set(rows.map(r=>r.Regional).filter(Boolean)).size;
+  [[n,'envios'],[nReg,nReg===1?'regional representada':'regionais representadas'],
+   [pct(rows.filter(r=>r.Posicao_Regional==='Entre as melhores').length,n),'veem a própria regional entre as melhores'],
+   [fmt(mean(rows,'PDES_Importancia')),'importância média do PDES (1 a 5)'],
+   [fmt(mean(rows,'Descentralizacao')),'descentralização média (1 a 5)'],
+   [pct(rows.filter(r=>r.Pior_Regional===NS).length,n),'não sabem apontar a regional mais vulnerável']
+  ].forEach(([v,l])=>{const d=el('div','kpi');d.appendChild(el('b','',String(v)));d.appendChild(el('span','',l));k.appendChild(d);});
+
+  // Posição
+  const po=$('posicao');po.innerHTML='';const pc=cnt(rows,'Posicao_Regional');
+  bars(po,POS.map(l=>[l,pc[l]||0]),n);
+  po.appendChild(el('div','note','Cada respondente avalia a própria regional.'));
+
+  // Pior / mais vulnerável
+  const pi=$('piores');pi.innerHTML='';
+  bars(pi,Object.entries(cnt(rows,'Pior_Regional')).sort((a,b)=>b[1]-a[1]),n);
+
+  // Secretarias
+  const tab=$('tab-sec');tab.innerHTML='';
+  th(tab,['Secretaria','n','Frequência','Clareza','Receptividade','Impacto','Presença: Sim','Presença: Não']);
+  SECS.concat(['Territorio']).forEach(s=>{
+    const t=el('tr');const k2=vals(rows,'Freq_'+s).length;
+    t.appendChild(el('td','',s==='Territorio'?'Território (unidade indicada)':s));
+    t.appendChild(el('td','',String(k2)));
+    ['Freq_','Clareza_','Recept_','Impacto_'].forEach(p=>t.appendChild(el('td','',fmt(mean(rows,p+s)))));
+    t.appendChild(el('td','',s==='Territorio'?'—':String(rows.filter(r=>r['Presenca_'+s]==='Sim').length)));
+    t.appendChild(el('td','',s==='Territorio'?'—':String(rows.filter(r=>r['Presenca_'+s]==='Não').length)));
+    tab.appendChild(t);
+  });
+
+  // Eixos
+  const ei=$('eixos');ei.innerHTML='';
+  EIXOS.forEach(([c,l])=>{
+    const m=cnt(rows,c);const a=m.melhor||0,b=m.neutro||0,p=m.pior||0,tot=a+b+p;
+    const row=el('div','row');row.appendChild(el('div','',l));const t=el('div','track');
+    [[a,'seg-m'],[b,'seg-n'],[p,'seg-p']].forEach(([x,cls])=>{const s=el('div',cls);s.style.width=(tot?x/tot*100:0)+'%';t.appendChild(s);});
+    row.title=l+': melhor '+a+' ('+pct(a,tot)+'), neutro '+b+' ('+pct(b,tot)+'), pior '+p+' ('+pct(p,tot)+')';
+    row.appendChild(t);row.appendChild(el('div','',a+' / '+b+' / '+p));ei.appendChild(row);
+  });
+
+  // Canais: frequência
+  const ca=$('canais');ca.innerHTML='';
+  CANAIS.forEach(([c,l])=>{const v=mean(rows,c);ca.appendChild(bar(l,v||0,5,fmt(v),l+': média '+fmt(v)+' ('+vals(rows,c).length+' respostas)'));});
+
+  // Canais de demanda utilizados (múltipla escolha)
+  const cu=$('canais-uso');cu.innerHTML='';
+  const [mu,nu]=cntMulti(rows,'Canais_Demanda');
+  bars(cu,Object.entries(mu).sort((a,b)=>b[1]-a[1]),nu);
+  cu.appendChild(el('div','note','Múltipla escolha: percentuais sobre os '+plural(nu,'respondente que marcou','respondentes que marcaram')+' algum canal.'));
+
+  // Comunicação (múltipla escolha)
+  const co=$('comunicacao');co.innerHTML='';
+  const [mc,nc]=cntMulti(rows,'Canais_Comunicacao');
+  bars(co,Object.entries(mc).sort((a,b)=>b[1]-a[1]),nc);
+  co.appendChild(el('div','note','Múltipla escolha: percentuais sobre os '+plural(nc,'respondente que marcou','respondentes que marcaram')+' algum canal.'));
+
+  // Fator de desigualdade
+  const fa=$('fator');fa.innerHTML='';
+  bars(fa,Object.entries(cnt(rows,'Fator_Desigualdade')).sort((a,b)=>b[1]-a[1]),n);
+
+  // PDES
+  const pd=$('pdes');pd.innerHTML='';
+  PDESQ.forEach(([c,l])=>{const v=mean(rows,c);pd.appendChild(bar(l,v||0,5,fmt(v),l+': média '+fmt(v)+' ('+vals(rows,c).length+' respostas)'));});
+
+  // Descentralização
+  const de=$('descent');de.innerHTML='';const dc=cnt(rows,'Descentralizacao');const dn=vals(rows,'Descentralizacao').length;
+  bars(de,[1,2,3,4,5].map(x=>['Nota '+x,dc[x]||0]),dn);
+  de.appendChild(el('div','note','Média: '+fmt(mean(rows,'Descentralizacao'))+' ('+plural(dn,'resposta','respostas')+').'));
+}
+
+fetch('data/respostas_ser_5_14.json',{cache:'no-cache'})
+  .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(d=>{
+    META=d;
+    ALL=d.linhas.map(l=>{const o={};d.colunas.forEach((c,i)=>{o[c]=l[i];});return o;});
+    const dt=new Date(d.extraido_em);
+    const quando=isNaN(dt)?'':dt.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    $('sub').textContent='Questionário SER v5.14 · '+plural(ALL.length,'envio','envios')+' · escalas de 1 a 5, quanto maior, melhor/mais frequente/mais impacto';
+    $('aviso').textContent='Amostra pequena: '+ALL.length+' envios, com poucos respondentes em algumas regionais. Use as médias como indício.'+(d.envios_repetidos?' '+plural(d.envios_repetidos,'envio aparece repetido','envios aparecem repetidos')+' (respostas idênticas em todas as colunas) e '+(d.envios_repetidos===1?'está mantido':'estão mantidos')+' no total.':'');
+    $('fonte').textContent='Fonte: '+d.fonte+(quando?', dados extraídos em '+quando:'')+'. Médias calculadas ignorando células vazias. O painel mostra só a parte quantificável: identificação dos servidores (horário, e-mail, vínculo, liderança, tempo de SER) e respostas abertas não estão nos dados publicados.';
+    sel.appendChild(el('option','','Todas as regionais'));sel.firstChild.value='';
+    [...new Set(ALL.map(r=>r.Regional).filter(Boolean))].sort(ordReg)
+      .forEach(v=>{const o=el('option','',v);o.value=v;sel.appendChild(o);});
+    sel.onchange=render;
+    render();
+  })
+  .catch(e=>{$('sub').textContent='';const x=el('div','err','Não foi possível carregar os dados ('+e.message+').');$('kpis').replaceWith(x);});
+})();
+</script>
+</body>
+</html>
